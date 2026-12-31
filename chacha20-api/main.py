@@ -6,6 +6,7 @@ Endpoints:
     GET  /keygen              → Generate random ChaCha20 key + nonce
     POST /encrypt             → Encrypt plaintext with ChaCha20
     POST /decrypt             → Decrypt ciphertext with ChaCha20
+    POST /avalanche           → Flip one input bit and trace diffusion per quarter round
     POST /encrypt-file        → Encrypt uploaded file with ChaCha20
     POST /decrypt-file        → Decrypt uploaded file with ChaCha20
     POST /caesar/encrypt      → Encrypt plaintext with Caesar cipher
@@ -22,9 +23,11 @@ from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from typing import Optional, Any
+from typing import Optional, Any, Literal
 
-from chacha20 import chacha20_crypt, generate_key, generate_nonce
+from chacha20 import (
+    chacha20_crypt, generate_key, generate_nonce, avalanche_trace, MAX_COUNTER,
+)
 from caesar import caesar_encrypt, caesar_decrypt, caesar_brute_force, generate_shift_table
 
 
@@ -53,7 +56,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -82,6 +85,8 @@ class EncryptRequest(BaseModel):
     counter: int = Field(
         1,
         description="Initial block counter (default: 1 per RFC 8439)",
+        ge=0,
+        le=MAX_COUNTER,
     )
     show_rounds: bool = Field(
         False,
@@ -127,6 +132,8 @@ class DecryptRequest(BaseModel):
     counter: int = Field(
         1,
         description="Initial block counter (must match encryption counter)",
+        ge=0,
+        le=MAX_COUNTER,
     )
     show_rounds: bool = Field(
         False,
@@ -140,6 +147,28 @@ class DecryptResponse(BaseModel):
     key_hex: str
     nonce_hex: str
     round_logs: Optional[list[Any]] = None
+
+
+class AvalancheRequest(BaseModel):
+    key: Optional[str] = Field(
+        None,
+        description="256-bit key as 64 hex characters. Auto-generated if omitted.",
+    )
+    nonce: Optional[str] = Field(
+        None,
+        description="96-bit nonce as 24 hex characters. Auto-generated if omitted.",
+    )
+    counter: int = Field(1, description="Block counter", ge=0, le=MAX_COUNTER)
+    target: Literal["key", "nonce", "counter"] = Field(
+        "key",
+        description="Which input to flip one bit of",
+    )
+    bit: int = Field(
+        0,
+        description="Bit index to flip (key: 0-255, nonce: 0-95, counter: 0-31)",
+        ge=0,
+        le=255,
+    )
 
 
 class KeygenResponse(BaseModel):
@@ -177,6 +206,14 @@ def _parse_hex(hex_str: str, expected_bytes: int, field_name: str) -> bytes:
     return data
 
 
+def _crypt(key: bytes, nonce: bytes, data: bytes, counter: int, show_rounds: bool = False):
+    """Run chacha20_crypt, turning counter-overflow errors into HTTP 400."""
+    try:
+        return chacha20_crypt(key, nonce, data, counter, show_rounds)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 # ─────────────────────────────────────────────
 #  Endpoints
 # ─────────────────────────────────────────────
@@ -186,7 +223,7 @@ async def root():
     """Service information and algorithm details."""
     return {
         "service": "ChaCha20 Crypto Microservice",
-        "version": "1.0.0",
+        "version": app.version,
         "implementation": "Pure Python — no external crypto libraries",
         "endpoints": {
             "GET  /keygen":  "Generate random 256-bit key and 96-bit nonce",
@@ -253,7 +290,7 @@ async def encrypt(req: EncryptRequest):
     if not plaintext_bytes:
         raise HTTPException(status_code=400, detail="Plaintext cannot be empty")
 
-    ciphertext, logs = chacha20_crypt(
+    ciphertext, logs = _crypt(
         key, nonce, plaintext_bytes, req.counter, req.show_rounds
     )
 
@@ -291,7 +328,7 @@ async def decrypt(req: DecryptRequest):
     if not ciphertext:
         raise HTTPException(status_code=400, detail="Ciphertext cannot be empty")
 
-    plaintext_bytes, logs = chacha20_crypt(
+    plaintext_bytes, logs = _crypt(
         key, nonce, ciphertext, req.counter, req.show_rounds
     )
 
@@ -310,6 +347,24 @@ async def decrypt(req: DecryptRequest):
     )
 
 
+@app.post("/avalanche", tags=["Crypto"])
+async def avalanche(req: AvalancheRequest):
+    """
+    Demonstrate the avalanche effect.
+
+    Flips a single bit of the key, nonce or counter and compares the two
+    state matrices after every quarter round (82 snapshots: initial state,
+    80 quarter rounds, final state = keystream block).
+    """
+    key = _parse_hex(req.key, 32, "key") if req.key else generate_key()
+    nonce = _parse_hex(req.nonce, 12, "nonce") if req.nonce else generate_nonce()
+
+    try:
+        return avalanche_trace(key, nonce, req.counter, req.target, req.bit)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 # ─────────────────────────────────────────────
 #  File Encrypt / Decrypt Endpoints
 # ─────────────────────────────────────────────
@@ -319,7 +374,7 @@ async def encrypt_file(
     file: UploadFile = File(..., description="File to encrypt (max 5 MB)"),
     key: Optional[str] = Form(None, description="256-bit key as 64 hex chars. Auto-generated if omitted."),
     nonce: Optional[str] = Form(None, description="96-bit nonce as 24 hex chars. Auto-generated if omitted."),
-    counter: int = Form(1, description="Initial block counter (default: 1)"),
+    counter: int = Form(1, ge=0, le=MAX_COUNTER, description="Initial block counter (default: 1)"),
 ):
     """
     Encrypt an uploaded file using ChaCha20.
@@ -355,7 +410,7 @@ async def encrypt_file(
         nonce_bytes = generate_nonce()
 
     # Encrypt
-    ciphertext, _ = chacha20_crypt(key_bytes, nonce_bytes, file_bytes, counter)
+    ciphertext, _ = _crypt(key_bytes, nonce_bytes, file_bytes, counter)
 
     # Return encrypted file as download
     original_filename = file.filename or "file"
@@ -381,7 +436,7 @@ async def decrypt_file(
     file: UploadFile = File(..., description="Encrypted file to decrypt (max 5 MB)"),
     key: str = Form(..., description="256-bit key as 64 hex chars (must match encryption key)"),
     nonce: str = Form(..., description="96-bit nonce as 24 hex chars (must match encryption nonce)"),
-    counter: int = Form(1, description="Initial block counter (must match encryption counter)"),
+    counter: int = Form(1, ge=0, le=MAX_COUNTER, description="Initial block counter (must match encryption counter)"),
 ):
     """
     Decrypt an uploaded file using ChaCha20.
@@ -403,7 +458,7 @@ async def decrypt_file(
     nonce_bytes = _parse_hex(nonce, 12, "nonce")
 
     # Decrypt (ChaCha20 is symmetric — same XOR operation)
-    plaintext_bytes, _ = chacha20_crypt(key_bytes, nonce_bytes, file_bytes, counter)
+    plaintext_bytes, _ = _crypt(key_bytes, nonce_bytes, file_bytes, counter)
 
     # Return decrypted file as download
     original_filename = file.filename or "file"

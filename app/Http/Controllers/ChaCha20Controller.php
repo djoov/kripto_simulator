@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ChaCha20Exception;
+use App\Http\Requests\ChaCha20AvalancheRequest;
 use App\Http\Requests\ChaCha20DecryptRequest;
 use App\Http\Requests\ChaCha20EncryptRequest;
 use App\Http\Requests\ChaCha20FileEncryptRequest;
@@ -17,20 +18,6 @@ class ChaCha20Controller extends Controller
     public function __construct(
         private readonly ChaCha20Service $chacha20
     ) {}
-
-    // ─────────────────────────────────────────────
-    //  Web
-    // ─────────────────────────────────────────────
-
-    /**
-     * Tampilkan halaman simulator ChaCha20.
-     */
-    public function index(): \Illuminate\View\View
-    {
-        return view('chacha20.index', [
-            'apiUrl' => config('services.chacha20.url', 'http://python:8001'),
-        ]);
-    }
 
     // ─────────────────────────────────────────────
     //  API Endpoints (JSON)
@@ -145,6 +132,39 @@ class ChaCha20Controller extends Controller
                 key:       $request->input('key'),
                 nonce:     $request->input('nonce'),
                 counter:   (int) $request->input('counter', 1),
+            );
+
+            return response()->json($result);
+        } catch (ChaCha20Exception $e) {
+            return $this->errorResponse($e);
+        }
+    }
+
+    /**
+     * POST /chacha20/avalanche
+     * Balik 1 bit pada key/nonce/counter dan lacak penyebaran perbedaannya.
+     *
+     * Body:
+     *   - target  : "key" | "nonce" | "counter"
+     *   - bit     : int (key 0-255, nonce 0-95, counter 0-31)
+     *   - key     : string|null (64 hex chars, opsional)
+     *   - nonce   : string|null (24 hex chars, opsional)
+     *   - counter : int (default: 1)
+     *
+     * Response:
+     *   - steps[82] : {round, label, words_a, words_b, diff_bits[16], total_diff_bits}
+     *   - keystream_diff_bits, keystream_diff_percent
+     *   - key_a_hex/key_b_hex, nonce_a_hex/nonce_b_hex, counter_a/counter_b
+     */
+    public function avalanche(ChaCha20AvalancheRequest $request): JsonResponse
+    {
+        try {
+            $result = $this->chacha20->avalanche(
+                target:  $request->input('target'),
+                bit:     (int) $request->input('bit'),
+                key:     $request->input('key'),
+                nonce:   $request->input('nonce'),
+                counter: (int) $request->input('counter', 1),
             );
 
             return response()->json($result);
