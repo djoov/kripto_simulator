@@ -30,6 +30,9 @@ SIGMA = [
     0x6b206574,  # "te k"
 ]
 
+# Block counter is a 32-bit word (RFC 8439 §2.3)
+MAX_COUNTER = 0xFFFFFFFF
+
 
 # ─────────────────────────────────────────────
 #  Primitive Operations
@@ -273,10 +276,12 @@ def init_state(key: bytes, counter: int, nonce: bytes) -> list[int]:
         raise ValueError(f"Key must be 32 bytes (256 bits), got {len(key)}")
     if len(nonce) != 12:
         raise ValueError(f"Nonce must be 12 bytes (96 bits), got {len(nonce)}")
+    if not 0 <= counter <= MAX_COUNTER:
+        raise ValueError(f"Counter must be in range 0..{MAX_COUNTER}, got {counter}")
 
     state = list(SIGMA)                              # words 0-3:  constants
     state.extend(struct.unpack('<8I', key))           # words 4-11: key
-    state.append(counter & 0xFFFFFFFF)                # word  12:   counter
+    state.append(counter)                             # word  12:   counter
     state.extend(struct.unpack('<3I', nonce))          # words 13-15: nonce
     return state
 
@@ -395,6 +400,14 @@ def chacha20_crypt(
 
     num_blocks = (len(data) + 63) // 64
 
+    # RFC 8439 §2.4: the counter must not wrap around, otherwise keystream
+    # blocks would be reused (equivalent to a two-time pad).
+    if num_blocks and counter + num_blocks - 1 > MAX_COUNTER:
+        raise ValueError(
+            f"Data too long for initial counter {counter}: needs {num_blocks} blocks, "
+            f"which would overflow the 32-bit block counter"
+        )
+
     for block_idx in range(num_blocks):
         offset = block_idx * 64
         block = data[offset : offset + 64]
@@ -427,3 +440,91 @@ def generate_key() -> bytes:
 def generate_nonce() -> bytes:
     """Generate a cryptographically secure random 96-bit (12-byte) nonce."""
     return os.urandom(12)
+
+
+# ─────────────────────────────────────────────
+#  Avalanche Effect Trace
+# ─────────────────────────────────────────────
+
+# Number of flippable bits per input field
+AVALANCHE_TARGET_BITS = {"key": 256, "nonce": 96, "counter": 32}
+
+
+def _snapshots(logs: list[dict]) -> list[dict]:
+    """Extract the initial state, every quarter-round state and the final state."""
+    snaps = []
+    for entry in logs:
+        if entry.get("type") in ("column", "diagonal"):
+            continue  # round summaries duplicate the last quarter round
+        words = [int(w, 16) for row in entry["state_matrix"] for w in row]
+        snaps.append({
+            "round": entry["round"],
+            "label": entry["description"],
+            "words": words,
+        })
+    return snaps
+
+
+def avalanche_trace(
+    key: bytes,
+    nonce: bytes,
+    counter: int,
+    target: str,
+    bit: int,
+) -> dict:
+    """
+    Flip a single input bit and trace how the difference spreads.
+
+    Runs the block function twice (original and flipped input) and compares
+    the two state matrices after every quarter round. Returns, per step, the
+    number of differing bits in each of the 16 words (0-32) and in total (0-512).
+
+    Args:
+        target: which input to flip — "key", "nonce" or "counter"
+        bit:    bit index within that input (key: 0-255, nonce: 0-95, counter: 0-31).
+                For key/nonce, bit i is bit (i % 8) of byte (i // 8).
+    """
+    if target not in AVALANCHE_TARGET_BITS:
+        raise ValueError(f"Target must be one of {list(AVALANCHE_TARGET_BITS)}, got {target!r}")
+    if not 0 <= bit < AVALANCHE_TARGET_BITS[target]:
+        raise ValueError(
+            f"Bit index for {target} must be in range 0..{AVALANCHE_TARGET_BITS[target] - 1}, got {bit}"
+        )
+
+    key_b, nonce_b, counter_b = bytearray(key), bytearray(nonce), counter
+    if target == "key":
+        key_b[bit // 8] ^= 1 << (bit % 8)
+    elif target == "nonce":
+        nonce_b[bit // 8] ^= 1 << (bit % 8)
+    else:
+        counter_b ^= 1 << bit
+
+    _, logs_a = chacha20_block(key, counter, nonce, enable_logging=True)
+    _, logs_b = chacha20_block(bytes(key_b), counter_b, bytes(nonce_b), enable_logging=True)
+
+    steps = []
+    for a, b in zip(_snapshots(logs_a), _snapshots(logs_b)):
+        diff_bits = [bin(x ^ y).count("1") for x, y in zip(a["words"], b["words"])]
+        steps.append({
+            "round": a["round"],
+            "label": a["label"],
+            "words_a": [_fmt(w) for w in a["words"]],
+            "words_b": [_fmt(w) for w in b["words"]],
+            "diff_bits": diff_bits,
+            "total_diff_bits": sum(diff_bits),
+        })
+
+    final = steps[-1]["total_diff_bits"]
+    return {
+        "target": target,
+        "bit": bit,
+        "key_a_hex": bytes(key).hex(),
+        "key_b_hex": bytes(key_b).hex(),
+        "nonce_a_hex": bytes(nonce).hex(),
+        "nonce_b_hex": bytes(nonce_b).hex(),
+        "counter_a": counter,
+        "counter_b": counter_b,
+        "steps": steps,
+        "keystream_diff_bits": final,
+        "keystream_diff_percent": round(final / 512 * 100, 2),
+    }

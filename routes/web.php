@@ -24,6 +24,9 @@ Route::prefix('chacha20')->name('chacha20.')->group(function () {
     // Khusus untuk State Matrix Viewer — selalu mengembalikan round_logs
     Route::post('/steps',   [ChaCha20Controller::class, 'steps'])->name('steps');
 
+    // Avalanche effect — balik 1 bit input, bandingkan state per quarter round
+    Route::post('/avalanche', [ChaCha20Controller::class, 'avalanche'])->name('avalanche');
+
     // File encrypt/decrypt — multipart/form-data
     Route::post('/encrypt-file', [ChaCha20Controller::class, 'encryptFile'])->name('encrypt-file');
     Route::post('/decrypt-file', [ChaCha20Controller::class, 'decryptFile'])->name('decrypt-file');

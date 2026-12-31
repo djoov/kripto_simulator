@@ -50,6 +50,8 @@ Jika dituliskan dalam indeks array `State[0...15]`:
 
 Pengacakan data di ChaCha20 sangat bergantung pada operasi **ARX**: **A**ddition (Penjumlahan modulo $2^{32}$), **R**otation (Pergeseran bit ke kiri / *Left Bitwise Rotation*), dan **X**OR. Operasi ini sangat efisien dan tahan terhadap *timing attack* (serangan analisis waktu) karena instruksi CPU-nya konstan.
 
+> **Catatan:** Ketahanan terhadap *timing attack* adalah sifat **desain** ARX bila diimplementasikan dalam bahasa tingkat rendah (C/assembly). Implementasi *pure Python* pada simulator ini **tidak dijamin *constant-time*** (integer Python berukuran dinamis dan dieksekusi oleh interpreter), sehingga hanya ditujukan untuk edukasi, bukan untuk melindungi data sungguhan.
+
 Fungsi **Quarter Round** atau `QR(a, b, c, d)` mengubah 4 state word secara bersamaan dengan urutan operasi sebagai berikut:
 
 1.  `a = (a + b) mod 2^32`;  `d = d XOR a`;  `d = d <<< 16`;
@@ -120,7 +122,37 @@ Langkah Dekripsi:
 
 ---
 
-## 7. Kesimpulan untuk Dosen
+## 7. Implementasi pada Kripto Simulator (Platform Ini)
+
+Berbeda dengan implementasi produksi pada umumnya yang mengutamakan kecepatan eksekusi tinggi (dengan memanggil library bawaan C/C++ atau instruksi prosesor khusus), **Kripto Simulator** menggunakan implementasi murni (*Pure Python Implementation*) yang dirancang khusus untuk tujuan **edukasi dan visualisasi**. Algoritma ini secara penuh berjalan di atas *microservice* FastAPI (berada di dalam direktori `chacha20-api`).
+
+Beberapa adaptasi unik secara teknis dan arsitektural dalam platform ini meliputi:
+
+### A. Perekaman State Matrix (Class `StepLogger`)
+Pada saat fungsi pengacakan blok inti berjalan (dalam fungsi `chacha20_block`), alih-alih hanya melakukan kalkulasi diam-diam, program menginjeksi sebuah instansiasi *class* khusus bernama `StepLogger`. 
+* Setiap selesai menginisialisasi matriks awal, logger akan langsung mencatat kondisinya.
+* Setiap selesai melakukan 4 kalkulasi putaran kolom (*Column Round*), logger mengambil *snapshot* seluruh 16 *word* dari *State Matrix* dan mengonversinya ke format array 2-dimensi (4x4) berisi representasi heksadesimal (contoh: `0x61707865`).
+* Hal yang sama persis dilakukan untuk putaran menyilang (*Diagonal Round*). Secara total, ada 21 *snapshot* matriks yang direkam (1 awal + 10 kolom + 10 diagonal) ditambah 1 *snapshot* final setelah dilakukan penambahan terhadap nilai matriks awal.
+
+### B. Pembedahan ARX Micro-Steps (`_record_add`, `_record_rot`, `_record_xor`)
+Pada level eksekusi paling dalam, fungsi `quarter_round()` dimodifikasi secara drastis. Setiap kali algoritma mengeksekusi satu instruksi ARX, ia akan memanggil *helper function* khusus untuk mencatat detail mikroskopis operasinya.
+Sebagai contoh, setiap terjadi pergeseran atau penjumlahan bit, logger secara seketika akan mencatat:
+- Simbol dan jenis operasi (Penjumlahan `+`, Rotasi `<<<`, atau XOR `⊕`).
+- Nilai setiap operan *sebelum* dieksekusi (dalam format biner lengkap 32-bit `010101...` dan format heksadesimal).
+- Nilai hasil *setelah* operasi tersebut sukses dieksekusi (dalam biner dan heks).
+Pendekatan ini dibuat untuk memperlihatkan terjadinya **Avalanche Effect** (efek di mana perubahan kecil pada bit menggeser banyak bit lainnya secara berantai) secara empiris.
+
+### C. Alur Komunikasi Edukasi (Python ➜ Laravel ➜ Alpine.js)
+Demi menjaga performa ketika mengenkripsi data berukuran besar (misal: file dokumen), sistem dirancang hanya merekam *micro-steps* pada **blok pertama (64 byte pertama)**. Alur pengirimannya:
+1. **Python API**: Menggabungkan hasil *Ciphertext* bersama seluruh data *history logger* array raksasa tadi menjadi sebuah respons JSON.
+2. **Laravel Gateway**: Bertindak sebagai *layer* perantara (*API Gateway*) yang memvalidasi otentikasi/input dan meneruskan struktur JSON tersebut secara transparan ke sisi pengguna.
+3. **Alpine.js (Frontend)**: Lapisan antarmuka pengguna *(UI)* menerima *payload* JSON ini, menampungnya di dalam memori state, dan menggunakannya untuk menghidupkan elemen **State Matrix Visualizer**. Dari sini, pengguna bisa mengklik setiap sel matriks untuk memutar animasi pop-up bedah ARX *step-by-step*.
+
+Melalui rekayasa arsitektur berlapis ini, Kripto Simulator sukses tidak hanya sebagai "kotak ajaib" pengubah pesan rahasia, melainkan berevolusi menjadi **"Mesin X-Ray"** mutakhir yang membuat algoritma ChaCha20 yang rumit menjadi transparan, dapat disentuh, dan sangat mudah dipahami.
+
+---
+
+## 8. Kesimpulan untuk Dosen
 
 Jika Dosen bertanya "Bagaimana konsep utama ChaCha20?", poin penting yang harus dijawab adalah:
 1.  **Ini adalah Stream Cipher**: Tidak memecah teks dan mengenkripsi teks langsung, melainkan mengenkripsi sebuah matriks internal (*State*) menjadi *Keystream* acak semu, lalu men-XOR keystream tersebut dengan teks.

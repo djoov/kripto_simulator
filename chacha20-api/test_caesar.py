@@ -105,6 +105,9 @@ def test_step_logger():
 
 
 if __name__ == "__main__":
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8")  # emoji output on Windows consoles
+
     print("=" * 50)
     print("  Caesar Cipher Test Suite")
     print("=" * 50)
