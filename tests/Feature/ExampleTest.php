@@ -1,7 +1,13 @@
 <?php
 
-test('the application returns a successful response', function () {
-    $response = $this->get('/');
+test('halaman simulator tampil lengkap dengan alamat endpoint-nya', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('NakamotoX')
+        ->assertSee('avalanche', false)
+        ->assertSee('brute-force', false);
+});
 
-    $response->assertStatus(200);
+test('halaman sejarah tampil', function () {
+    $this->get('/learn')->assertOk()->assertSee('58 SM');
 });

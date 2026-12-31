@@ -1,27 +1,26 @@
-# 🔐 Kripto Simulator
+# 🔐 NakamotoX: Mesin X-Ray Kriptografi
 
 > Simulator edukasional terpadu untuk algoritma kriptografi, dibangun sebagai proyek mata kuliah Kriptografi.
 
-Aplikasi web *Single Page Application* (SPA) yang memungkinkan pengguna mengenkripsi dan mendekripsi pesan menggunakan berbagai algoritma kriptografi. Dilengkapi visualisasi *step-by-step* proses internal algoritma untuk keperluan pembelajaran yang sangat mendalam dan interaktif.
+Aplikasi web *Single Page Application* (SPA) berbasis arsitektur **microservices** yang memungkinkan pengguna mengenkripsi dan mendekripsi pesan menggunakan algoritma kriptografi. Berbeda dengan alat enkripsi biasa, NakamotoX bertindak sebagai **"Mesin X-Ray"** yang dilengkapi visualisasi *step-by-step* operasi bitwise internal algoritma untuk keperluan pembelajaran yang sangat mendalam dan transparan.
 
 ## ✨ Fitur Utama
 
-- **Unified Workspace** — Antarmuka pengguna sinematik 3-kolom bergaya *pipeline* (Input ➜ Proses ➜ Output) yang menggabungkan semua algoritma dalam satu halaman tanpa perlu *reload*.
-- **ChaCha20 Stream Cipher** — Implementasi murni Python sesuai [RFC 8439](https://datatracker.ietf.org/doc/html/rfc8439), tanpa library kriptografi eksternal.
-  - *State Matrix Visualizer*: Pop-up interaktif untuk melihat modifikasi matriks 4x4 secara detail.
-  - *ARX Micro-Steps*: Pembedahan operasi Penambahan, Rotasi, dan XOR lengkap dengan animasi difusi warna (Avalanche Effect).
-  - *File Encryption*: Dukungan enkripsi dan dekripsi file dokumen (drag & drop).
-- **Caesar Cipher** — Algoritma substitusi klasik peninggalan Romawi Kuno.
-  - *Hacker Terminal Brute Force*: Animasi peretasan *real-time* ala terminal console yang menembus 26 kemungkinan kunci (shift) secara otomatis.
-- **The Story of Kripto** — Halaman edukasi (`/learn`) yang menceritakan evolusi kriptografi dari era Romawi hingga penjaga gembok internet modern.
-- **Desain UI Premium (Glassmorphism)** — Antarmuka modern yang secara dinamis mengubah warna tema berdasarkan algoritma yang dipilih (Merah untuk ChaCha20, Emas untuk Caesar).
+- **Panggung 3D (three.js)**: enkripsi dan dekripsi ChaCha20 ditampilkan sebagai mesin sandi dengan 16 roda (word) dan 32 pasak per roda (bit). Roda berputar untuk rotasi, pasak ditekan untuk XOR dan penjumlahan, lalu pesan di-XOR dengan keystream pada tiga pita berlubang. Cincin warna di tiap roda menunjukkan sumber yang sudah memengaruhinya (konstanta, key, counter, nonce). Semua nilainya berasal dari log mesin Python, bukan animasi karangan.
+- **ChaCha20**: implementasi murni Python sesuai [RFC 8439](https://datatracker.ietf.org/doc/html/rfc8439), tanpa library kriptografi eksternal.
+  - Enkripsi dan dekripsi teks, dengan 960 operasi ARX yang bisa diputar satu per satu.
+  - Avalanche: dua mesin berdampingan dengan input beda satu bit, pasak yang berbeda ditandai di setiap quarter round.
+  - Enkripsi dan dekripsi berkas, ditampilkan sebagai pita berlubang, lengkap dengan entropi sebelum dan sesudah.
+- **Caesar**: cakram sandi yang bisa diputar, ejaan NATO, dan tebak kunci lewat 26 geseran dengan penilaian bahasa Indonesia dan Inggris.
+- **Sejarah** (`/learn`): cerita dari Caesar ke ChaCha20 yang mengikuti guliran halaman.
+- **Siap untuk naskah dan proyektor**: unduh gambar panggung beresolusi tinggi, kertas putih atau gelap, dan tabel state yang tetap berfungsi tanpa WebGL.
 
 ## 🏗️ Arsitektur
 
 ```
 ┌──────────────────────────────┐
 │      Browser (Frontend)      │
-│  Alpine.js + CSS Variables   │
+│  Alpine.js + three.js (Vite) │
 └──────────────┬───────────────┘
                │ HTTP :8000
 ┌──────────────▼───────────────┐
@@ -39,7 +38,7 @@ Aplikasi web *Single Page Application* (SPA) yang memungkinkan pengguna mengenkr
 
 | Layer | Teknologi | Fungsi |
 |-------|-----------|--------|
-| Frontend | Alpine.js, Vanilla CSS | UI/UX sinematik (Glassmorphism), layout pipeline 3-kolom, visualisasi matrix edukatif, terminal cracking. |
+| Frontend | Alpine.js, three.js, CSS, Vite | Kendali simulator, panggung 3D mesin rotor, pemutar quarter round, tabel state. |
 | API Gateway | Laravel 12, PHP 8.3 | Validasi input tingkat lanjut, routing terpadu, error handling. |
 | Crypto Engine | Python 3.11, FastAPI | Eksekusi algoritma inti ChaCha20 & Caesar Cipher (pure, no external crypto libs). |
 
@@ -48,6 +47,7 @@ Aplikasi web *Single Page Application* (SPA) yang memungkinkan pengguna mengenkr
 - **PHP** ≥ 8.3
 - **Composer** ≥ 2.x
 - **Python** ≥ 3.11
+- **Node.js** ≥ 22 dan **pnpm** (npm juga bisa)
 
 ## 🚀 Cara Menjalankan (Lokal)
 
@@ -55,7 +55,7 @@ Aplikasi web *Single Page Application* (SPA) yang memungkinkan pengguna mengenkr
 
 ```bash
 # Clone repo
-git clone https://github.com/<username>/kripto-simulator.git
+git clone https://github.com/djoov/kripto_simulator.git
 cd kripto-simulator
 
 # Install PHP dependencies
@@ -64,7 +64,13 @@ composer install
 # Copy environment file
 cp .env.example .env
 php artisan key:generate
+
+# Pasang dan bangun frontend (wajib, hasilnya ada di public/build)
+pnpm install
+pnpm build
 ```
+
+Saat mengubah tampilan, jalankan `pnpm dev` di terminal terpisah supaya perubahan langsung terlihat. Kalau memakai Docker Compose, tetap jalankan `pnpm build` di komputer Anda karena folder proyek dipasang langsung ke kontainer.
 
 ### 2. Konfigurasi Database (Lokal)
 
@@ -138,11 +144,26 @@ kripto-simulator/
 │   └── test_*.py                        # Unit tests
 │
 ├── resources/views/simulator/
-│   ├── index.blade.php                  # UI SPA Utama (Pipeline, Visualizer, Terminal)
-│   └── learn.blade.php                  # Halaman edukasi (The Story of Kripto)
+│   ├── index.blade.php                  # Halaman simulator
+│   └── learn.blade.php                  # Halaman sejarah
+├── resources/js/
+│   ├── simulator.js                     # Kendali halaman (Alpine)
+│   ├── learn.js                         # Kendali cerita di /learn
+│   ├── lib/                             # Logika murni: trace, pita, caesar, bytes, api
+│   └── stage/                           # Panggung three.js: renderer dan adegan (rotor-scene.js untuk mesin rotor)
+├── resources/css/app.css                # Warna sumber data, huruf, tata letak
+├── tests/js/                            # Tes logika frontend (pnpm test)
 │
 ├── routes/web.php                       # Definisi route Laravel
 └── README.md                            # File ini
+```
+
+## ✅ Menjalankan Tes
+
+```bash
+php artisan test                         # Laravel
+pnpm test                                # logika frontend
+cd chacha20-api && python -m pytest      # mesin kripto
 ```
 
 ## 🔬 Tentang Algoritma
