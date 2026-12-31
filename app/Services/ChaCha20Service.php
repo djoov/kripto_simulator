@@ -185,6 +185,43 @@ class ChaCha20Service
         ];
     }
 
+    /**
+     * Demonstrasi avalanche effect: balik 1 bit pada key, nonce, atau counter.
+     *
+     * Response berisi 82 snapshot (state awal, 80 quarter round, state akhir),
+     * masing-masing dengan jumlah bit berbeda per word (diff_bits) dan total.
+     *
+     * @param  string       $target  "key" | "nonce" | "counter"
+     * @param  int          $bit     Indeks bit yang dibalik
+     * @param  string|null  $key     64 hex chars (256-bit). Auto-generate jika null.
+     * @param  string|null  $nonce   24 hex chars (96-bit). Auto-generate jika null.
+     * @param  int          $counter
+     * @return array
+     * @throws ChaCha20Exception
+     */
+    public function avalanche(
+        string $target,
+        int $bit,
+        ?string $key = null,
+        ?string $nonce = null,
+        int $counter = 1
+    ): array {
+        $payload = [
+            'target'  => $target,
+            'bit'     => $bit,
+            'counter' => $counter,
+        ];
+
+        if ($key !== null) {
+            $payload['key'] = $key;
+        }
+        if ($nonce !== null) {
+            $payload['nonce'] = $nonce;
+        }
+
+        return $this->post('/avalanche', $payload);
+    }
+
     // ─────────────────────────────────────────────
     //  File Encrypt / Decrypt
     // ─────────────────────────────────────────────

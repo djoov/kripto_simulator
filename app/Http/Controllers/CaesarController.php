@@ -14,14 +14,6 @@ class CaesarController extends Controller
     ) {}
 
     /**
-     * Tampilkan halaman simulator Caesar.
-     */
-    public function index(): \Illuminate\View\View
-    {
-        return view('caesar.index');
-    }
-
-    /**
      * POST /caesar/encrypt
      */
     public function encrypt(Request $request): JsonResponse

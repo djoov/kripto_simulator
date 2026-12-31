@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T11:21:51.287172+00:00",
+  "title": "Design System: NakamotoX",
+  "extensions": {
+    "colorMeta": {
+      "konstanta": {
+        "role": "primary",
+        "displayName": "Kuning Konstanta",
+        "canonical": "#ffd400",
+        "tonalRamp": [
+          "#41380b",
+          "#856e00",
+          "#c2a100",
+          "#fad000",
+          "#ffdd38",
+          "#ffe770",
+          "#fff1ad",
+          "#fbf8e9"
+        ]
+      },
+      "key": {
+        "role": "secondary",
+        "displayName": "Biru Key",
+        "canonical": "#1674e0",
+        "tonalRamp": [
+          "#10253c",
+          "#0c3f79",
+          "#115bb0",
+          "#1676e4",
+          "#4a96ed",
+          "#7db4f2",
+          "#b5d4f8",
+          "#ebf2fa"
+        ]
+      },
+      "counter": {
+        "role": "secondary",
+        "displayName": "Hijau Counter",
+        "canonical": "#00a663",
+        "tonalRamp": [
+          "#0b412b",
+          "#00854f",
+          "#00c274",
+          "#00fa95",
+          "#38ffaf",
+          "#70ffc5",
+          "#adffde",
+          "#e9fbf4"
+        ]
+      },
+      "nonce": {
+        "role": "secondary",
+        "displayName": "Pink Nonce",
+        "canonical": "#ff4d9d",
+        "tonalRamp": [
+          "#410b24",
+          "#85003c",
+          "#c20057",
+          "#fa0070",
+          "#ff3891",
+          "#ff70b0",
+          "#ffadd2",
+          "#fbe9f1"
+        ]
+      },
+      "pesan": {
+        "role": "secondary",
+        "displayName": "Oranye Pesan",
+        "canonical": "#ff6420",
+        "tonalRamp": [
+          "#411c0b",
+          "#852800",
+          "#c23b00",
+          "#fa4c00",
+          "#ff7538",
+          "#ff9c70",
+          "#ffc6ad",
+          "#fbefe9"
+        ]
+      },
+      "teks": {
+        "role": "neutral",
+        "displayName": "Indigo Bayang",
+        "canonical": "#241d52",
+        "tonalRamp": [
+          "#1d1933",
+          "#2b2362",
+          "#3f338f",
+          "#5141b9",
+          "#796ccb",
+          "#9f96da",
+          "#c8c3ea",
+          "#efeef7"
+        ]
+      },
+      "kertas": {
+        "role": "neutral",
+        "displayName": "Kertas",
+        "canonical": "#f4f6f5",
+        "tonalRamp": [
+          "#242926",
+          "#3c4942",
+          "#576b61",
+          "#70897d",
+          "#92a59c",
+          "#b0bfb8",
+          "#d2dad6",
+          "#f1f3f2"
+        ]
+      },
+      "kertas-gelap": {
+        "role": "neutral",
+        "displayName": "Kertas Gelap",
+        "canonical": "#1c1840",
+        "tonalRamp": [
+          "#1d1a32",
+          "#2a2460",
+          "#3e358d",
+          "#5044b6",
+          "#776ec9",
+          "#9e97d8",
+          "#c7c4e9",
+          "#efeef6"
+        ]
+      },
+      "isian": {
+        "role": "neutral",
+        "displayName": "Putih Isian",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#41390b",
+          "#857100",
+          "#c2a500",
+          "#fad500",
+          "#ffe238",
+          "#ffea70",
+          "#fff3ad",
+          "#fbf9e9"
+        ]
+      },
+      "galat": {
+        "role": "neutral",
+        "displayName": "Merah Galat",
+        "canonical": "#a3123f",
+        "tonalRamp": [
+          "#3c111e",
+          "#770d2e",
+          "#af1343",
+          "#e11957",
+          "#eb4c7d",
+          "#f17ea2",
+          "#f7b6ca",
+          "#f9ebf0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Judul halaman sejarah."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Judul panggung dan angka besar."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Narasi langkah."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Hex, biner, rumus, huruf cetak Caesar."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Umpan balik tombol dan munculnya hasil."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "ponsel",
+        "value": "860px"
+      },
+      {
+        "name": "sedang",
+        "value": "1180px"
+      },
+      {
+        "name": "lebar",
+        "value": "1400px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tombol utama",
+      "kind": "button",
+      "refersTo": "tombol-utama",
+      "description": "Satu aksi utama per mode.",
+      "html": "<button class=\"ds-utama\">Enkripsi pesan</button>",
+      "css": ".ds-utama{font-family:'Familjen Grotesk Variable',sans-serif;font-weight:700;font-size:1.2rem;border:0;padding:.75rem 1rem;background:#241d52;color:#ffffff;cursor:pointer}.ds-utama:hover{background:#3a2f80}.ds-utama:focus-visible{outline:3px solid #1674e0;outline-offset:2px}.ds-utama:active{transform:scale(.975)}"
+    },
+    {
+      "name": "Tombol kedua",
+      "kind": "button",
+      "description": "Aksi lanjutan, misalnya unduh berkas.",
+      "html": "<button class=\"ds-kedua\">Unduh berkas</button>",
+      "css": ".ds-kedua{font-family:'Familjen Grotesk Variable',sans-serif;font-weight:700;font-size:1rem;background:none;border:2px solid #241d52;color:#241d52;padding:.5rem 1rem;cursor:pointer}.ds-kedua:hover{background:#ffffff}.ds-kedua:focus-visible{outline:3px solid #1674e0;outline-offset:2px}"
+    },
+    {
+      "name": "Pilihan mode",
+      "kind": "nav",
+      "description": "Pilihan teks dengan garis bawah.",
+      "html": "<div class=\"ds-mode\"><button aria-pressed=\"true\">Enkripsi</button><button aria-pressed=\"false\">Dekripsi</button></div>",
+      "css": ".ds-mode{display:flex;gap:1.1rem}.ds-mode button{font-family:'Familjen Grotesk Variable',sans-serif;font-weight:500;font-size:1rem;color:#241d52;background:none;border:0;border-bottom:3px solid transparent;padding:.3rem 0;cursor:pointer}.ds-mode button:hover{border-color:#241d5259}.ds-mode [aria-pressed=true]{font-weight:700;border-color:#241d52}.ds-mode button:focus-visible{outline:3px solid #1674e0}"
+    },
+    {
+      "name": "Isian",
+      "kind": "input",
+      "refersTo": "isian",
+      "description": "Masukan teks dan hex.",
+      "html": "<input class=\"ds-isian\" value=\"000000090000004a00000000\">",
+      "css": ".ds-isian{font-family:'Martian Mono Variable',monospace;font-size:.74rem;background:#ffffff;color:#241d52;border:1.5px solid #241d52;padding:.5rem .6rem}.ds-isian:hover{border-color:#1674e0}.ds-isian:focus-visible{outline:3px solid #1674e0;outline-offset:2px}"
+    },
+    {
+      "name": "Pelat tinta",
+      "kind": "chip",
+      "description": "Menyalakan atau mematikan satu tinta.",
+      "html": "<button class=\"ds-pelat\"><i></i>key</button>",
+      "css": ".ds-pelat{font-family:'Familjen Grotesk Variable',sans-serif;font-weight:600;font-size:1rem;color:#241d52;background:none;border:0;display:inline-flex;align-items:center;gap:.4rem;cursor:pointer}.ds-pelat i{width:1rem;height:1rem;border-radius:50%;background:#1674e0}.ds-pelat:focus-visible{outline:3px solid #1674e0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Mesin Sandi Rotor",
+    "overview": "ChaCha20 digambarkan sebagai mesin sandi: 16 roda untuk 16 word, 32 pasak per roda untuk 32 bit. Mesin memegang perhatian, sedangkan kontrol tinggal di kolom berwarna kertas yang tenang.\n\nYang ditolak: terminal hitam-hijau ala hacker, efek yang tidak menjelaskan apa pun, halaman akademis yang kaku, dan hiasan yang ikut berteriak di sekitar mesin.",
+    "keyCharacteristics": [
+      "Benda padat dan matte di atas kertas terang atau indigo gelap, tanpa kartu dan tanpa kaca.",
+      "Setiap gerakan adalah operasi: roda berputar untuk rotasi, pasak ditekan untuk XOR dan penjumlahan.",
+      "Satu keluarga benda untuk semua mode: roda berpasak, pita berlubang, kepala baca, dan cakram huruf."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Satu warna, satu arti di dalam satu adegan. Di mesin ChaCha20, biru selalu key.",
+        "section": "colors"
+      },
+      {
+        "name": "The Source Ring Rule",
+        "body": "Cincin di tiap roda dibagi rata menurut sumber yang sudah memengaruhi word itu. Pasaknya selalu berwarna gading, karena satu bit tidak bisa diklaim milik satu sumber.",
+        "section": "colors"
+      },
+      {
+        "name": "The Legible Letter Rule",
+        "body": "Huruf yang harus dibaca satu per satu memakai Martian Mono. B dan E di Bagel Fat One mirip 8 dan &.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do ambil setiap nilai di panggung dari log mesin Python.",
+      "Do sediakan tabel state untuk setiap mesin 3D dan langsung tampilkan hasil akhir saat prefers-reduced-motion aktif.",
+      "Do render hanya saat ada yang berubah."
+    ],
+    "donts": [
+      "Don't memakai warna sumber data sebagai hiasan di dekat mesin.",
+      "Don't menambah kartu, kaca, gradien teks, bayangan keras, emoji, atau label kecil di atas judul.",
+      "Don't menambah gerakan yang tidak menunjukkan operasi atau perpindahan adegan."
+    ]
+  }
+}
